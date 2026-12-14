@@ -1,0 +1,51 @@
+# Đặt file này tại: .github/workflows/sync-excel.yml
+# Mỗi lần bạn tải data.xlsx (hoặc index.html) mới lên nhánh main, GitHub sẽ:
+#   1) chạy sync-excel.py để đổi data.xlsx thành data.js
+#   2) đưa index.html + data.js lên GitHub Pages
+name: Cap nhat trang tu Excel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # cho phép bấm "Run workflow" để chạy tay
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Lay file trong repo
+        uses: actions/checkout@v7
+
+      - name: Cai Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Doi data.xlsx thanh data.js
+        run: |
+          pip install openpyxl
+          mkdir -p _site
+          python sync-excel.py data.xlsx _site
+          cp index.html _site/
+          cp data.xlsx _site/
+
+      - name: Dong goi trang
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Dua len GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
